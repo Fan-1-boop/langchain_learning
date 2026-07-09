@@ -45,6 +45,10 @@ class Settings:
     """
     use_vision_gen: bool = True
     embedding_backend: str = "ark"
+    retrieval_k: int = 8
+    min_relevance_score: float = 0.2
+    search_max_results: int = 6
+    save_web_answers_default: bool = False
 
 
 def ensure_dirs() -> None:

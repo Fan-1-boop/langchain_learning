@@ -13,6 +13,7 @@ cp .env.example .env
 #   填入 api_key
 
 # 3.（可选）启动 MCP 联网搜索服务
+# 主程序已内置联网兜底；只有需要给外部 Agent 暴露搜索工具时才启动
 python mcp_tools/search_server.py   # 监听 :8000
 
 # 4. 启动主程序
@@ -40,6 +41,10 @@ zhiyuan/
 │   ├── retriever.py      #   多模态混合检索（向量 + 关键词）
 │   └── splitter.py       #   中文 RecursiveCharacterTextSplitter
 │
+├── qa/                   # 确定性问答编排：KB 优先，联网兜底，候选入库
+│   ├── pipeline.py       #   AnswerOrchestrator 主流程
+│   └── types.py          #   AnswerResult / Reference / SaveCandidate
+│
 ├── chains/
 │   └── rag_chain.py      # 多模态 RAG 链（文本路径已实现，图增强 TODO）
 │
@@ -50,6 +55,7 @@ zhiyuan/
 │
 ├── mcp_tools/            # MCP 工具生态（外部能力）
 │   ├── search_server.py  #   web_search + deep_research（streamable-http）
+│   ├── search_core.py    #   主程序与 MCP 共用的联网搜索核心
 │   └── mcp_client.py     #   MultiServerMCPClient 接入
 │
 ├── examples/             # 非核心：MCP server 模板
@@ -67,9 +73,12 @@ zhiyuan/
 | OCR 摄入流水线 | ✅ 已实现 | 移植自 `QA_helper.py`，含水印/乱码清洗与缓存 |
 | 文本向量检索 + RAG 链 | ✅ 已实现 | 走 doubao-embedding-vision + DeepSeek |
 | Agent + Checkpointer + HITL | ✅ 已实现 | 写操作触发 interrupt，CLI 内审批恢复 |
-| MCP 联网搜索服务 | ✅ 已实现 | web_search 可用；deep_research 为简化版 |
+| KB 优先 + 联网兜底 | ✅ 已实现 | 知识库不足时自动联网整理，并附参考链接 |
+| 联网结果审批入库 | ✅ 已实现 | 先展示答案，再由用户批准保存整理结果 |
+| MCP 联网搜索服务 | ✅ 已实现 | 复用主程序搜索核心；deep_research 为简化版 |
 | **图像向量化（多模态入库）** | ✅ 已实现 | 支持本地路径/URL/base64/bytes，兼容 Chroma.add_images |
 | **多模态生成路由（切 doubao-seed-2.0-lite）** | ✅ 已实现 | 有图像时自动切 doubao-seed-2.0-lite |
 | **KB 摄入/删除与 Chroma 联动** | ✅ 已实现 | 支持 PDF/md/txt/URL 入库，支持按来源删除 |
+| 知识图谱接口预留 | ✅ 已实现 | `kb/graph_store.py` 预留 GraphStore/GraphRetriever 概念接口 |
 
 > 带 TODO 的项是骨架留出的生长点，详见 `kb/embeddings.py`、`chains/rag_chain.py`、`agent/tools.py` 内注释。

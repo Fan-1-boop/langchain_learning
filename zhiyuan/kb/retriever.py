@@ -25,5 +25,38 @@ def keyword_fallback(query: str, all_docs: List[Document], k: int = 5) -> List[D
     """
     if not all_docs:
         return []
-    hits = [d for d in all_docs if any(w in d.page_content for w in query.split())]
+
+    # 归一化查询
+    q = query.lower()
+
+    # 术语映射
+    term_map = {
+        "加群": "和",
+        "和群": "和",
+        "交群": "交",
+    }
+    for old, new in term_map.items():
+        if old in q:
+            q = q.replace(old, new)
+
+    # 提取查询关键词（单个中文词也拆）
+    query_chars = {c for c in q if "一" <= c <= "鿿"}
+    query_words = q.split()
+    query_terms = query_chars | set(query_words)
+
+    # 简单评分：匹配到多少个字符/词
+    scored = []
+    for doc in all_docs:
+        text = doc.page_content.lower()
+        score = 0
+        for term in query_terms:
+            if term and term in text:
+                score += 1
+        if score > 0:
+            scored.append((score, doc))
+
+    # 按分数排序
+    scored.sort(key=lambda x: x[0], reverse=True)
+    hits = [doc for (score, doc) in scored]
+
     return hits[:k] if hits else all_docs[:k]

@@ -3,8 +3,15 @@
 移植自 resume_project 的 deepagent.py。
 启动：python mcp_tools/search_server.py  （streamable-http，端口 8000）
 """
+from pathlib import Path
+import sys
+
 from fastmcp import FastMCP
-from ddgs import DDGS
+
+if __package__ in (None, ""):
+    sys.path.append(str(Path(__file__).resolve().parents[1]))
+
+from mcp_tools.search_core import deep_research_report, web_search_payload
 
 mcp = FastMCP("ZhiYuanSearch")
 
@@ -17,18 +24,7 @@ def web_search(query: str, max_results: int = 5) -> dict:
         query: 搜索关键词。
         max_results: 最多返回条数。
     """
-    results = DDGS().text(query, max_results=max_results)
-    return {
-        "query": query,
-        "results": [
-            {
-                "title": r.get("title", ""),
-                "url": r.get("href", ""),
-                "content": r.get("body", ""),
-            }
-            for r in results
-        ],
-    }
+    return web_search_payload(query, max_results=max_results)
 
 
 @mcp.tool()
@@ -38,13 +34,7 @@ def deep_research(query: str) -> str:
     TODO: 接入 deepagents 的 create_deep_agent 做多轮"搜索-综合-再搜索"。
     当前先用 web_search 汇总，给出可读的初步报告。
     """
-    res = web_search(query, max_results=8)
-    if not res["results"]:
-        return "未找到相关信息。"
-    lines = [f"# 关于「{query}」的初步研究\n"]
-    for i, r in enumerate(res["results"], 1):
-        lines.append(f"{i}. {r['title']}\n   {r['url']}\n   {r['content'][:200]}")
-    return "\n".join(lines)
+    return deep_research_report(query, max_results=8)
 
 
 if __name__ == "__main__":

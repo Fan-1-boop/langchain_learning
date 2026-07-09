@@ -1,11 +1,11 @@
-"""知源 · 入口：CLI 多模态交互主循环（含 HITL 审批循环）。
+"""知源 · 入口：CLI 多模态交互主循环（含联网兜底与 HITL 审批）。
 
 运行：cd zhiyuan && python app.py
 
 流程：
-1. 启动时尝试加载 MCP 联网搜索工具（search_server 未启动则跳过）；
-2. 构建主 Agent（create_agent + Checkpointer，按 thread_id 隔离记忆）；
-3. 循环读用户输入 -> Agent 推理 -> 若触发写操作 HITL 中断则提示审批并恢复 -> 打印回复。
+1. 普通问答走确定性流程：知识库优先，未命中则联网搜索；
+2. 联网答案先展示，再询问是否把整理结果存入知识库；
+3. 显式知识库管理命令仍走 Agent 工具，删除来源保留 HITL 审批。
 """
 import asyncio
 from langchain.messages import HumanMessage
@@ -13,20 +13,9 @@ from langgraph.types import Command
 
 from config import ensure_dirs
 from agent.main_agent import build_agent
+from qa.pipeline import AnswerOrchestrator
 
 THREAD_ID = "local-user"
-
-
-async def maybe_load_mcp_tools():
-    """尝试加载 MCP 联网搜索工具（search_server 未启动时跳过）。"""
-    try:
-        from mcp_tools.mcp_client import load_search_tools
-        tools = await load_search_tools()
-        print(f"  已加载 MCP 联网搜索工具 {len(tools)} 个")
-        return tools
-    except Exception as e:
-        print(f"  （未加载 MCP 联网搜索工具：{type(e).__name__}: {e}）")
-        return []
 
 
 async def handle_interrupts(agent, config) -> bool:
@@ -47,18 +36,62 @@ async def handle_interrupts(agent, config) -> bool:
         for it in interrupts:
             payload = it.value if hasattr(it, "value") else it
             print(f"\n【需要人工审批】\n{payload}")
-        ans = input("是否批准该写操作？(y/n): ").strip().lower()
+        ans = input("是否批准该操作？(y/n): ").strip().lower()
         approved = ans in ("y", "yes")
         await agent.ainvoke(Command(resume={"approved": approved}), config=config)
     return handled
 
 
+def is_kb_management_command(user_input: str) -> bool:
+    """判断是否应交给 Agent 的知识库管理工具处理。"""
+    add_markers = (
+        "加入知识库",
+        "添加到知识库",
+        "保存到知识库",
+        "存入知识库",
+        "加入我的知识库",
+        "入库",
+    )
+    delete_markers = (
+        "从知识库删除",
+        "从知识库移除",
+        "删除来源",
+        "删除这个来源",
+        "移出知识库",
+    )
+    return any(marker in user_input for marker in add_markers + delete_markers)
+
+
+async def run_agent_command(agent, config, user_input: str) -> str:
+    """Run the legacy Agent path for explicit KB management commands."""
+    await agent.ainvoke({"messages": [HumanMessage(content=user_input)]}, config=config)
+    await handle_interrupts(agent, config)
+
+    state = agent.get_state(config)
+    msgs = state.values.get("messages", [])
+    return msgs[-1].content if msgs else ""
+
+
+def maybe_save_web_answer(orchestrator: AnswerOrchestrator, result) -> None:
+    """Ask for approval before saving a web-search answer candidate."""
+    if not result.save_candidate:
+        return
+
+    ans = input("是否将本次联网整理结果存入知识库？(y/n): ").strip().lower()
+    if ans not in ("y", "yes"):
+        print("已跳过保存。\n")
+        return
+
+    message = orchestrator.save_candidate(result.save_candidate)
+    print(f"{message}\n")
+
+
 async def main():
     ensure_dirs()
     print("=== 知源 · 多模态知识问答系统 ===")
-    print("正在初始化 Agent ...")
-    extra_tools = await maybe_load_mcp_tools()
-    agent = build_agent(extra_tools=extra_tools)
+    print("正在初始化问答流程 ...")
+    orchestrator = AnswerOrchestrator()
+    agent = build_agent(extra_tools=[])
     config = {"configurable": {"thread_id": THREAD_ID}}
     print("初始化完成。输入问题开始问答；输入 q/quit/exit 退出。\n")
 
@@ -74,13 +107,15 @@ async def main():
             print("再见。")
             break
 
-        await agent.ainvoke({"messages": [HumanMessage(content=user_input)]}, config=config)
-        await handle_interrupts(agent, config)
+        if is_kb_management_command(user_input):
+            reply = await run_agent_command(agent, config, user_input)
+            if reply:
+                print(f"\n知源：{reply}\n")
+            continue
 
-        state = agent.get_state(config)
-        msgs = state.values.get("messages", [])
-        if msgs:
-            print(f"\n知源：{msgs[-1].content}\n")
+        result = orchestrator.answer(user_input)
+        print(f"\n知源：{result.answer}\n")
+        maybe_save_web_answer(orchestrator, result)
 
 
 if __name__ == "__main__":

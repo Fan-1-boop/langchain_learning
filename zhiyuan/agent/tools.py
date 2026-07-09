@@ -11,7 +11,7 @@ from langchain_core.documents import Document
 
 from chains.rag_chain import build_rag_chain
 from agent.hitl import confirm_write
-from kb.vectorstore import get_vectorstore
+from kb.store import ChromaKnowledgeStore
 from kb.smart_splitter import make_smart_splitter, SplitterMode
 
 
@@ -111,10 +111,10 @@ def kb_add_source(path: str, mode: Optional[str] = None) -> str:
             不指定则自动根据文件大小/页数估算
     """
     # 先检查是否已存在
-    vs = get_vectorstore()
-    existing = vs._collection.get(where={"source": path})
-    if existing and len(existing["ids"]) > 0:
-        return f"⚠️ 该来源已在知识库中：{path}\n（已有 {len(existing['ids'])} 个文本块）"
+    store = ChromaKnowledgeStore()
+    existing_count = store.source_exists(path)
+    if existing_count > 0:
+        return f"⚠️ 该来源已在知识库中：{path}\n（已有 {existing_count} 个文本块）"
 
     # 解析模式
     splitter_mode = None
@@ -133,8 +133,8 @@ def kb_add_source(path: str, mode: Optional[str] = None) -> str:
         if not splits:
             return f"没有可入库的内容：{path}"
 
-        # 写入 Chroma
-        vs.add_documents(splits)
+        # 写入知识库
+        store.add_documents(splits)
 
         return f"✅ 成功入库：{path}\n共 {len(splits)} 个文本块已加入知识库。"
 
@@ -153,9 +153,8 @@ def kb_delete_source(source: str) -> str:
         return "用户取消了删除。"
 
     try:
-        vs = get_vectorstore()
-        # 使用 Chroma 的 where 条件删除指定来源
-        vs.delete(where={"source": source})
+        store = ChromaKnowledgeStore()
+        store.delete_source(source)
         return f"✅ 已从知识库删除来源：{source}"
 
     except Exception as e:
