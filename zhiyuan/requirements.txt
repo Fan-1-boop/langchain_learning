@@ -1,0 +1,37 @@
+# LangChain 核心
+langchain>=0.3.0
+langchain-openai>=0.2.0
+langchain-community>=0.3.0
+langchain-core>=0.3.0
+langchain-text-splitters>=0.3.0
+
+# LangGraph
+langgraph>=0.2.0
+
+# 向量数据库
+chromadb>=0.5.0
+langchain-chroma>=0.1.0
+
+# 文档处理与 OCR
+pypdf>=4.0.0
+pypdfium2>=4.0.0
+rapidocr-onnxruntime>=1.0.0
+langchain-docling>=0.2.0
+python-pptx>=0.6.23
+
+# 多模态 Embedding / 生成（火山方舟豆包，走 OpenAI 兼容接口）
+#   embedding: doubao-embedding-vision (文+图)
+#   生成: doubao-seed-2.0-lite
+# 无额外依赖，复用 langchain-openai 的 OpenAIEmbeddings / ChatOpenAI。
+
+# MCP（注意：依赖官方 mcp SDK，故本项目的 MCP 代码放 mcp_tools/ 而非 mcp/，避免命名冲突）
+fastmcp>=0.5.0
+langchain-mcp-adapters>=0.1.0
+
+# 联网搜索（封装进 mcp_tools/search_server）
+deepagents>=0.1.0
+ddgs>=9.0.0
+
+# 环境变量 / 其他
+python-dotenv>=1.0.0
+numpy>=2.0.0
