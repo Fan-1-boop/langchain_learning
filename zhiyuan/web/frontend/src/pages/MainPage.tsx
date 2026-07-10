@@ -17,6 +17,7 @@ export function MainPage() {
   const [showDeleteSource, setShowDeleteSource] = useState(false)
   const [showListSources, setShowListSources] = useState(false)
   const [showWebSearch, setShowWebSearch] = useState(false)
+  const [enableWebSearch, setEnableWebSearch] = useState(true)
 
   const queryClient = useQueryClient()
 
@@ -33,7 +34,7 @@ export function MainPage() {
   })
 
   const chatMutation = useMutation({
-    mutationFn: api.chat,
+    mutationFn: (question: string) => api.chat(question, enableWebSearch),
     onSuccess: (result, question) => {
       const userMessage: ChatMessage = {
         id: generateId(),
@@ -130,6 +131,8 @@ export function MainPage() {
           setShowDeleteSource(true)
         }}
         onWebSearch={() => setShowWebSearch(true)}
+        enableWebSearch={enableWebSearch}
+        onToggleWebSearch={setEnableWebSearch}
       />
 
       <div className="flex-1 flex flex-col">

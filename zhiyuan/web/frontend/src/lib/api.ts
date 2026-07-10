@@ -20,10 +20,10 @@ async function request<T>(url: string, options?: RequestInit): Promise<T> {
 }
 
 export const api = {
-  chat: (question: string): Promise<AnswerResult> =>
+  chat: (question: string, enableWebSearch: boolean = true): Promise<AnswerResult> =>
     request('/chat', {
       method: 'POST',
-      body: JSON.stringify({ question }),
+      body: JSON.stringify({ question, enable_web_search: enableWebSearch }),
     }),
 
   getKBStatus: (): Promise<KBStatus> =>

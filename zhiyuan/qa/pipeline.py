@@ -47,8 +47,8 @@ class AnswerOrchestrator:
             settings=self.settings,
         )
 
-    def answer(self, question: str) -> AnswerResult:
-        return self.rag_graph.answer(question)
+    def answer(self, question: str, enable_web_search: bool = True) -> AnswerResult:
+        return self.rag_graph.answer(question, enable_web_search=enable_web_search)
 
     def save_candidate(self, candidate: SaveCandidate) -> str:
         return self.store.add_save_candidate(candidate)

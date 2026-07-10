@@ -30,6 +30,7 @@ class AnswerResult(BaseModel):
 class ChatRequest(BaseModel):
     """Request to ask a question."""
     question: str
+    enable_web_search: bool = True
 
 
 class KBStatus(BaseModel):

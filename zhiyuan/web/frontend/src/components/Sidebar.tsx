@@ -1,11 +1,13 @@
 import { Button } from '@/components/ui/Button'
-import { BookOpen, Plus, Trash2, Search, Database } from 'lucide-react'
+import { BookOpen, Plus, Trash2, Search, Database, Globe, WifiOff } from 'lucide-react'
 
 interface SidebarProps {
   onListSources: () => void
   onAddDocument: () => void
   onDeleteSource: () => void
   onWebSearch: () => void
+  enableWebSearch: boolean
+  onToggleWebSearch: (enabled: boolean) => void
 }
 
 export function Sidebar({
@@ -13,6 +15,8 @@ export function Sidebar({
   onAddDocument,
   onDeleteSource,
   onWebSearch,
+  enableWebSearch,
+  onToggleWebSearch,
 }: SidebarProps) {
   return (
     <div className="w-64 bg-white border-r border-slate-200 p-4 flex flex-col gap-6">
@@ -62,13 +66,47 @@ export function Sidebar({
             <Search className="w-4 h-4" />
             <span>搜索工具</span>
           </div>
+
+          <div className="px-2">
+            <button
+              onClick={() => onToggleWebSearch(!enableWebSearch)}
+              className={`w-full flex items-center justify-between gap-3 px-3 py-2 rounded-lg border transition-colors ${
+                enableWebSearch
+                  ? 'border-green-300 bg-green-50 text-green-700'
+                  : 'border-slate-200 bg-slate-50 text-slate-600'
+              }`}
+            >
+              <div className="flex items-center gap-2">
+                {enableWebSearch ? (
+                  <Globe className="w-4 h-4" />
+                ) : (
+                  <WifiOff className="w-4 h-4" />
+                )}
+                <span className="text-sm font-medium">
+                  {enableWebSearch ? '联网搜索: 开启' : '联网搜索: 关闭'}
+                </span>
+              </div>
+              <div
+                className={`w-10 h-6 rounded-full transition-colors relative ${
+                  enableWebSearch ? 'bg-green-500' : 'bg-slate-300'
+                }`}
+              >
+                <div
+                  className={`absolute top-1 w-4 h-4 bg-white rounded-full transition-transform ${
+                    enableWebSearch ? 'translate-x-5' : 'translate-x-1'
+                  }`}
+                />
+              </div>
+            </button>
+          </div>
+
           <Button
             variant="outline"
             className="w-full justify-start gap-2"
             onClick={onWebSearch}
           >
             <Search className="w-4 h-4" />
-            <span>联网搜索</span>
+            <span>手动联网搜索</span>
           </Button>
         </div>
       </div>
