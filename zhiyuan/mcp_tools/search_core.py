@@ -55,14 +55,4 @@ def web_search_payload(query: str, max_results: int = 5) -> dict:
     }
 
 
-def deep_research_report(query: str, max_results: int = 8) -> str:
-    """Build the current lightweight research report from web results."""
-    refs = search_web(query, max_results=max_results)
-    if not refs:
-        return "未找到相关信息。"
-
-    lines = [f"# 关于「{query}」的初步研究\n"]
-    for index, ref in enumerate(refs, 1):
-        lines.append(f"{index}. {ref.title}\n   {ref.url}\n   {ref.snippet[:200]}")
-    return "\n".join(lines)
 
