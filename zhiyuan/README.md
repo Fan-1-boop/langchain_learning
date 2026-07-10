@@ -41,8 +41,9 @@ zhiyuan/
 │   ├── retriever.py      #   多模态混合检索（向量 + 关键词）
 │   └── splitter.py       #   中文 RecursiveCharacterTextSplitter
 │
-├── qa/                   # 确定性问答编排：KB 优先，联网兜底，候选入库
-│   ├── pipeline.py       #   AnswerOrchestrator 主流程
+├── qa/                   # Agentic RAG 问答编排：KB 优先，联网兜底，候选入库
+│   ├── agentic_graph.py  #   LangGraph 状态图：检索、评分、重写、生成、联网兜底
+│   ├── pipeline.py       #   AnswerOrchestrator 对外门面
 │   └── types.py          #   AnswerResult / Reference / SaveCandidate
 │
 ├── chains/
@@ -73,7 +74,8 @@ zhiyuan/
 | OCR 摄入流水线 | ✅ 已实现 | 移植自 `QA_helper.py`，含水印/乱码清洗与缓存 |
 | 文本向量检索 + RAG 链 | ✅ 已实现 | 走 doubao-embedding-vision + DeepSeek |
 | Agent + Checkpointer + HITL | ✅ 已实现 | 写操作触发 interrupt，CLI 内审批恢复 |
-| KB 优先 + 联网兜底 | ✅ 已实现 | 知识库不足时自动联网整理，并附参考链接 |
+| Agentic RAG 图编排 | ✅ 已实现 | LangGraph 节点化检索、评分、问题重写、生成 |
+| KB 优先 + 联网兜底 | ✅ 已实现 | 知识库重写检索后仍不足时自动联网整理，并附参考链接 |
 | 联网结果审批入库 | ✅ 已实现 | 先展示答案，再由用户批准保存整理结果 |
 | MCP 联网搜索服务 | ✅ 已实现 | 复用主程序搜索核心；deep_research 为简化版 |
 | **图像向量化（多模态入库）** | ✅ 已实现 | 支持本地路径/URL/base64/bytes，兼容 Chroma.add_images |
