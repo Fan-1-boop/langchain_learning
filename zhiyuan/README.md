@@ -2,6 +2,186 @@
 
 一个把 LangChain 基础链、多模态 RAG、PDF-OCR 摄入、对话记忆、Checkpointer、HITL 人工审批、MCP 工具生态、联网搜索融合进**一个可运行应用**的项目。详见 `docs/项目文档.md`（在 `resume_project/docs/`）。
 
+---
+
+## 🚀 Agentic RAG 问答编排（LangGraph）
+
+知源使用 **LangGraph** 编排一个智能问答流程，核心思想是：**知识库优先，联网兜底，智能判断**。
+
+### 节点编排流程图
+
+```mermaid
+%%{ init: { 'theme': 'neutral' } }%%
+graph TD
+    START([START]) --> classify_input
+    
+    classify_input{分类输入}
+    classify_input -->|闲聊/知识库查询| route_classify{路由分类}
+    route_classify -->|end| END([END])
+    
+    classify_input -->|其他问题| retrieve[检索知识库]
+    
+    retrieve --> grade_documents{评估文档}
+    
+    grade_documents -->|有相关内容| generate_kb_answer[生成知识库答案]
+    grade_documents -->|可改写| rewrite_question[改写问题]
+    grade_documents -->|无相关| web_fallback[联网搜索]
+    
+    rewrite_question --> retrieve
+    
+    generate_kb_answer --> END
+    web_fallback --> END
+    
+    style classify_input fill:#ffeaa7
+    style retrieve fill:#74b9ff
+    style grade_documents fill:#a29bfe
+    style generate_kb_answer fill:#55efc4
+    style web_fallback fill:#fd79a8
+    style rewrite_question fill:#fdcb6e
+```
+
+### 详细工作流
+
+```
+                    ┌─────────────────────────────────────────────────────────┐
+                    │                   知源 Agentic RAG 流程                    │
+                    └─────────────────────────────────────────────────────────┘
+
+┌─────────┐
+│  START  │
+└────┬────┘
+     │
+     ▼
+┌──────────────────────────────────────────────────────────────┐
+│         classify_input (分类输入)                        │
+│  ┌──────────────────────────────────────────────────┐  │
+│  │  判断问题类型：                                  │  │
+│  │  • 知识库查询？  → 返回摘要                     │  │
+│  │  • 闲聊？        → 直接回复                       │  │
+│  │  • 其他？        → 继续检索                     │  │
+│  └──────────────────────────────────────────────────┘  │
+└──────────────────────┬───────────────────────────────────┘
+                       │
+           ┌───────────┴───────────┐
+           │                       │
+       直接回答                 继续检索
+           │                       │
+           ▼                       ▼
+      ┌─────────┐         ┌──────────────────┐
+      │   END   │         │   retrieve       │
+      └─────────┘         │  (检索知识库)    │
+                          └────────┬─────────┘
+                                   │
+                                   ▼
+                          ┌──────────────────┐
+                          │ grade_documents  │
+                          │  (评估文档)       │
+                          └───────┬──────────┘
+                                  │
+              ┌───────────────────┼───────────────────┐
+              │                   │                   │
+         有相关内容           可改写(≤1次)        无相关内容
+              │                   │                   │
+              ▼                   ▼                   ▼
+    ┌─────────────────┐ ┌─────────────────┐ ┌─────────────────┐
+    │generate_kb_answ│ │ rewrite_question │ │  web_fallback   │
+    │  (生成答案)    │ │   (改写问题)     │ │  (联网搜索)     │
+    └────────┬────────┘ └────────┬────────┘ └────────┬────────┘
+             │                   │                   │
+             │                   └─────────┬─────────┘
+             │                             │
+             │                             │
+             └──────────────┬──────────────┘
+                            │
+                            ▼
+                       ┌─────────┐
+                       │   END   │
+                       └─────────┘
+```
+
+### 各节点说明
+
+| 节点 | 职责 | 是否调用 LLM |
+|------|------|-------------|
+| `classify_input` | 问题分类：识别闲聊/知识库查询/正常问题 | ❌ |
+| `retrieve` | 向量检索知识库，获取相关文档片段 | ❌ |
+| `grade_documents` | 用 LLM 评估检索结果是否足以回答问题 | ✅ |
+| `rewrite_question` | LLM 改写查询词，尝试更好的检索 | ✅ |
+| `generate_kb_answer` | 根据知识库片段生成最终答案 | ✅ |
+| `web_fallback` | 知识库没命中时，联网搜索并整理答案 | ✅ |
+
+### 四种典型问答路径
+
+#### 路径 1：知识库查询
+```
+用户："知识库有什么？"
+  ↓
+classify_input → 识别为知识库查询
+  ↓
+直接返回知识库摘要（包含文档列表、页数统计）
+  ↓
+END
+```
+
+#### 路径 2：知识库命中
+```
+用户："什么是 RAG？"
+  ↓
+classify_input → 正常问题
+  ↓
+retrieve → 检索到相关片段
+  ↓
+grade_documents → LLM 评估：可以回答 ✅
+  ↓
+generate_kb_answer → 根据知识库片段生成答案
+  ↓
+END
+```
+
+#### 路径 3：改写后命中
+```
+用户："子空间判定"
+  ↓
+classify_input → 正常问题
+  ↓
+retrieve → 只找到目录，不够回答
+  ↓
+grade_documents → LLM 评估：无法回答 ❌
+  ↓
+rewrite_question → LLM 改写为："线性子空间 判定条件"
+  ↓
+retrieve → 重新检索
+  ↓
+grade_documents → LLM 评估：可以回答 ✅
+  ↓
+generate_kb_answer → 生成答案
+  ↓
+END
+```
+
+#### 路径 4：完全没命中，联网搜索
+```
+用户："今天有什么新闻？"
+  ↓
+classify_input → 正常问题
+  ↓
+retrieve → 没找到相关内容
+  ↓
+grade_documents → 评估：无法回答 ❌
+  ↓
+rewrite_question → 改写一次，还是没找到
+  ↓
+web_fallback → 联网搜索，整理答案 + 参考链接
+  ↓
+END
+```
+
+### 核心代码位置
+
+- **Graph 定义**: [qa/agentic_graph.py](qa/agentic_graph.py)
+- **对外门面**: [qa/pipeline.py](qa/pipeline.py)
+- **知识库查询工具**: [check_kb.py](check_kb.py)
+
 ## 快速开始
 
 ```bash

@@ -200,6 +200,13 @@ class AgenticRagGraph:
 
     def classify_input(self, state: AgenticRagState) -> dict:
         question = state["question"]
+        if self._is_kb_query(question):
+            return {
+                "answer": self._get_kb_summary(),
+                "answer_source": "kb_summary",
+                "references": [],
+                "save_candidate": None,
+            }
         if self._is_chitchat(question):
             return {
                 "answer": self._generate_chitchat_reply(question),
@@ -210,7 +217,7 @@ class AgenticRagGraph:
         return {"active_question": question}
 
     def route_after_classify(self, state: AgenticRagState) -> str:
-        return "end" if state.get("answer_source") == "direct" else "retrieve"
+        return "end" if state.get("answer_source") in ("direct", "kb_summary") else "retrieve"
 
     def retrieve(self, state: AgenticRagState) -> dict:
         query = state.get("active_question") or state["question"]
@@ -291,6 +298,28 @@ class AgenticRagGraph:
             "references": refs,
             "save_candidate": self._build_save_candidate(question, answer, refs),
         }
+
+    def _is_kb_query(self, question: str) -> bool:
+        """判断用户是否在询问知识库内容相关问题。"""
+        q = question.strip().lower()
+        kb_keywords = [
+            "知识库", "知识库里", "知识库中", "知识库有",
+            "知识库内容", "知识库文档", "知识库文件",
+            "知源知识库", "知源内容",
+            "有哪些文档", "有什么文档", "包含哪些", "包含什么",
+            "库里有什么", "库里有哪些",
+            "查看知识库", "检查知识库", "知识库状态",
+        ]
+        return any(keyword in q for keyword in kb_keywords)
+
+    def _get_kb_summary(self) -> str:
+        """获取知识库摘要信息。"""
+        try:
+            from check_kb import check_kb_contents, format_kb_summary
+            kb_info = check_kb_contents()
+            return format_kb_summary(kb_info)
+        except Exception as e:
+            return f"抱歉，获取知识库信息时出错：{str(e)}"
 
     def _is_chitchat(self, question: str) -> bool:
         q = question.strip().lower()

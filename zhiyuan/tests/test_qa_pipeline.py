@@ -57,6 +57,21 @@ class QaPipelineTests(unittest.TestCase):
         self.assertEqual(store.queries, [])
         self.assertIsNone(result.save_candidate)
 
+    def test_kb_content_query_returns_summary(self):
+        store = FakeStore()
+        result = AnswerOrchestrator(
+            store=store,
+            search_fn=lambda query, max_results: self.fail("web search should not run"),
+            llm=FakeLlm([]),
+            settings=Settings(),
+        ).answer("知识库有哪些内容？")
+
+        self.assertEqual(result.answer_source, "kb_summary")
+        # 结果应该包含知识库状态信息
+        self.assertIn("知识库", result.answer)
+        self.assertEqual(store.queries, [])
+        self.assertIsNone(result.save_candidate)
+
     def test_initial_retrieval_hit_answers_without_web_or_save_candidate(self):
         store = FakeStore({
             "什么是 RAG？": [scored_doc("RAG 是检索增强生成。")],
