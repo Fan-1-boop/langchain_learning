@@ -2,6 +2,25 @@
 
 一个把 LangChain 基础链、多模态 RAG、PDF-OCR 摄入、对话记忆、Checkpointer、HITL 人工审批、MCP 工具生态、联网搜索融合进**一个可运行应用**的项目。详见 `docs/项目文档.md`（在 `resume_project/docs/`）。
 
+## 🌐 Web 版本
+
+知源现在有了 Web 界面！详见 [web/README.md](web/README.md)。
+
+### 快速启动 Web 版本
+
+```bash
+# 1. 启动后端（终端1）
+cd zhiyuan
+python web/start-backend.py
+
+# 2. 启动前端（终端2）
+cd zhiyuan/web/frontend
+npm install
+npm run dev
+```
+
+然后访问 http://localhost:5173
+
 ---
 
 ## 🚀 Agentic RAG 问答编排（LangGraph）
