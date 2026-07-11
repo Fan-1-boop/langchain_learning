@@ -9,7 +9,6 @@ from qa.agentic_graph import AgenticRagGraph, HYBRID_PRIORITY_NOTE
 from qa.types import Reference, WebSearchResult
 from qa.answer_generator import VerifiedClaim
 
-
 class FakeLlm:
     def __init__(self, response="答案。"):
         self.response = response
