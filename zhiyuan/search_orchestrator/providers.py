@@ -4,6 +4,8 @@ from __future__ import annotations
 import re
 from typing import Any
 
+import requests
+
 from qa.types import Reference
 
 
@@ -63,37 +65,65 @@ class TavilySearchProvider:
 
 
 # =============================================================================
-# Firecrawl Content Extractor
+# Firecrawl Content Extractor (REST API)
 # =============================================================================
 
 class FirecrawlExtractor:
-    """Firecrawl 正文提取器"""
+    """Firecrawl 正文提取器 (使用 REST API)"""
+
+    FIRECRAWL_SCRAPE_URL = "https://api.firecrawl.dev/v2/scrape"
 
     def __init__(self, api_key: str):
         self.api_key = api_key
-        self._client = None
-
-    @property
-    def client(self):
-        if self._client is None:
-            try:
-                from firecrawl import FirecrawlApp
-                self._client = FirecrawlApp(api_key=self.api_key)
-            except ImportError:
-                raise ImportError("firecrawl-py not installed. Run: pip install firecrawl-py")
-        return self._client
 
     def extract_markdown(self, url: str) -> str:
         """提取 Markdown 格式正文"""
+        if not self.api_key:
+            print(f"[Firecrawl] 未配置 API Key")
+            return ""
+
+        payload = {
+            "url": url,
+            "formats": ["markdown"],
+            "onlyMainContent": True,
+            "maxAge": 24 * 60 * 60 * 1000,  # 允许使用一天内的缓存
+            "timeout": 60_000,
+        }
+
+        headers = {
+            "Authorization": f"Bearer {self.api_key}",
+            "Content-Type": "application/json",
+        }
+
         try:
-            result = self.client.scrape_url(
-                url,
-                params={
-                    "formats": ["markdown"],
-                    "onlyMainContent": True,
-                },
+            response = requests.post(
+                self.FIRECRAWL_SCRAPE_URL,
+                headers=headers,
+                json=payload,
+                timeout=90,
             )
-            return result.get("markdown", "")
+            response.raise_for_status()
+
+            body = response.json()
+
+            if not body.get("success"):
+                print(f"[Firecrawl] 提取失败: {url} - {body.get('error', '未知错误')}")
+                return ""
+
+            data = body.get("data", {})
+            return data.get("markdown", "")
+
+        except requests.Timeout:
+            print(f"[Firecrawl] 提取失败: {url} - 请求超时")
+            return ""
+        except requests.HTTPError as e:
+            status_code = e.response.status_code if e.response else "unknown"
+            error_text = e.response.text[:500] if e.response else str(e)
+            print(f"[Firecrawl] 提取失败: {url} - HTTP {status_code}, {error_text}")
+            return ""
+        except requests.RequestException as e:
+            print(f"[Firecrawl] 提取失败: {url} - 网络错误: {e}")
+            return ""
         except Exception as e:
             print(f"[Firecrawl] 提取失败: {url} - {e}")
             return ""

@@ -9,7 +9,7 @@
 - DDGS 降级 (备用搜索)
 """
 
-from .orchestrator import SearchOrchestrator
+from .orchestrator import SearchOrchestrator, get_search_orchestrator
 from .config import SearchOrchestratorConfig
 from .state import (
     Evidence,
@@ -21,6 +21,7 @@ from .state import (
 
 __all__ = [
     "SearchOrchestrator",
+    "get_search_orchestrator",
     "SearchOrchestratorConfig",
     "Evidence",
     "VerifiedClaim",
