@@ -1,1 +1,12 @@
-zhiyuan/.env
+# 向量数据库文件（Chroma）
+*.bin
+*.sqlite3
+chroma_db/
+vector_db/
+
+*.env
+.venv/
+*.zip
+__pycache__/
+*.py[cod]
+*.so
