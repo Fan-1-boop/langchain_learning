@@ -18,6 +18,7 @@ export function MainPage() {
   const [showListSources, setShowListSources] = useState(false)
   const [showWebSearch, setShowWebSearch] = useState(false)
   const [enableWebSearch, setEnableWebSearch] = useState(true)
+  const [searchMode, setSearchMode] = useState<'normal' | 'deep'>('normal')
 
   const queryClient = useQueryClient()
 
@@ -34,7 +35,7 @@ export function MainPage() {
   })
 
   const chatMutation = useMutation({
-    mutationFn: (question: string) => api.chat(question, enableWebSearch),
+    mutationFn: (question: string) => api.chat(question, enableWebSearch, searchMode),
     onSuccess: (result, question) => {
       const userMessage: ChatMessage = {
         id: generateId(),
@@ -142,7 +143,12 @@ export function MainPage() {
             isLoading={chatMutation.isPending}
             onSaveCandidate={handleSaveCandidate}
           />
-          <InputArea onSend={handleSend} isLoading={chatMutation.isPending} />
+          <InputArea
+            onSend={handleSend}
+            isLoading={chatMutation.isPending}
+            searchMode={searchMode}
+            onSearchModeChange={setSearchMode}
+          />
         </div>
       </div>
 

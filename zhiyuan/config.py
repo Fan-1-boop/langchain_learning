@@ -35,6 +35,11 @@ ARK_EMBEDDING_MODEL = "doubao-embedding-vision"  # 多模态向量化（文+图�
 # ── 向量库 ───────────────────────────────────────────────────────────
 COLLECTION_NAME = "zhiyuan_kb"
 
+# ── Search Orchestrator ───────────────────────────────────────────────
+TAVILY_API_KEY = os.getenv("tavily-api", "")
+COHERE_API_KEY = os.getenv("cohere-api", "")
+FIRECRAWL_API_KEY = os.getenv("firecrawl-api", "")
+
 
 @dataclass
 class Settings:

@@ -38,8 +38,10 @@ class AnswerOrchestrator:
     ):
         self.settings = settings or Settings()
         self.store = store or self._default_store()
-        self.search_fn = search_fn or self._default_search
+        self._base_search_fn = search_fn or self._default_search
         self.llm = llm or self._default_llm()
+        # 初始使用 normal 模式
+        self.search_fn = self._base_search_fn
         self.rag_graph = AgenticRagGraph(
             store=self.store,
             search_fn=self.search_fn,
@@ -47,7 +49,21 @@ class AnswerOrchestrator:
             settings=self.settings,
         )
 
-    def answer(self, question: str, enable_web_search: bool = True) -> AnswerResult:
+    def answer(self, question: str, enable_web_search: bool = True, search_mode: str = "normal") -> AnswerResult:
+        """回答问题
+
+        参数:
+            question: 用户问题
+            enable_web_search: 是否启用联网搜索
+            search_mode: 搜索模式 ("normal" 或 "deep")
+        """
+        # 动态创建带模式的 search_fn
+        def search_with_mode(query: str, max_results: int) -> List[Reference]:
+            from mcp_tools.search_core import search_web
+            return search_web(query, max_results, search_mode)
+
+        # 更新 graph 的 search_fn
+        self.rag_graph.search_fn = search_with_mode
         return self.rag_graph.answer(question, enable_web_search=enable_web_search)
 
     def save_candidate(self, candidate: SaveCandidate) -> str:

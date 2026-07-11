@@ -31,6 +31,7 @@ class ChatRequest(BaseModel):
     """Request to ask a question."""
     question: str
     enable_web_search: bool = True
+    search_mode: str = "normal"  # "normal" | "deep"
 
 
 class KBStatus(BaseModel):

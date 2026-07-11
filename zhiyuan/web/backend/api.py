@@ -93,7 +93,11 @@ async def chat(request: ChatRequest):
     """Ask a question and get an answer."""
     try:
         orchestrator = get_orchestrator()
-        result = orchestrator.answer(request.question, enable_web_search=request.enable_web_search)
+        result = orchestrator.answer(
+            request.question,
+            enable_web_search=request.enable_web_search,
+            search_mode=request.search_mode
+        )
         return convert_answer_result(result)
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))

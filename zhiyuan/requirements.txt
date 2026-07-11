@@ -31,6 +31,11 @@ langchain-mcp-adapters>=0.1.0
 # 联网搜索（封装进 mcp_tools/search_server）
 ddgs>=9.0.0
 
+# Search Orchestrator 新依赖
+tavily-python>=0.3.0
+firecrawl-py>=1.0.0
+cohere>=5.0.0
+
 # 环境变量 / 其他
 python-dotenv>=1.0.0
 numpy>=2.0.0
