@@ -142,7 +142,7 @@ class QaPipelineTests(unittest.TestCase):
 
         self.assertEqual(result.answer_source, "web_search")
         self.assertEqual(store.queries, ["今天有什么新消息？", "今天 最新消息 新闻"])
-        self.assertIn("参考链接", result.answer)
+        self.assertIn("参考来源", result.answer)
         self.assertIn("https://a.example", result.answer)
         self.assertIsNotNone(result.save_candidate)
         self.assertEqual(result.save_candidate.metadata["origin"], "web_search")

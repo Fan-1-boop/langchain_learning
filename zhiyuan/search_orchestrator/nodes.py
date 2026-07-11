@@ -218,6 +218,31 @@ class SearchNodes:
         }
 
     # =========================================================================
+    # 节点 3.5: 语义重排（Cohere）
+    # =========================================================================
+
+    def rerank(self, state: SearchState) -> SearchState:
+        """使用 Cohere 语义重排搜索结果（若已配置）。
+
+        放在抓正文之前，让最相关的结果排在前面，这样后续只抓取排名靠前的几页即可。
+        没有配置 Cohere 或重排失败时保持原顺序，不影响流程。
+        """
+        results = state.get("filtered_results", [])
+        if not self.cohere or not results:
+            return state
+
+        query = state["original_query"]
+        documents = [f"{ref.title}\n{ref.snippet or ''}" for ref in results]
+        try:
+            ranked = self.cohere.rerank(query, documents)
+            reordered = [results[idx] for idx, _ in ranked]
+            print(f"[Rerank] 重排 {len(reordered)} 条结果")
+            return {**state, "filtered_results": reordered}
+        except Exception as e:
+            print(f"[Rerank] 重排失败，保持原顺序: {e}")
+            return state
+
+    # =========================================================================
     # 节点 4: 提取内容
     # =========================================================================
 

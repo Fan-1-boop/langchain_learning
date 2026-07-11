@@ -43,3 +43,19 @@ class AnswerResult:
     references: List[Reference] = field(default_factory=list)
     save_candidate: Optional[SaveCandidate] = None
 
+
+@dataclass
+class WebSearchResult:
+    """Rich web-search result: references plus evidence-checker output.
+
+    ``verified_claims`` holds ``answer_generator.VerifiedClaim`` instances.
+    It is loosely typed here to avoid a circular import with
+    ``search_orchestrator`` (which itself imports :class:`Reference`).
+    """
+
+    references: List[Reference] = field(default_factory=list)
+    verified_claims: List[Any] = field(default_factory=list)
+    conflicts: List[str] = field(default_factory=list)
+    missing_info: List[str] = field(default_factory=list)
+    fallback_used: bool = False
+

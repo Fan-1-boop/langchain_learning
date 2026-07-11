@@ -10,7 +10,7 @@ from config import (
     Settings,
 )
 from qa.agentic_graph import AgenticRagGraph, ScoredDocumentLike
-from qa.types import AnswerResult, Reference, SaveCandidate
+from qa.types import AnswerResult, Reference, SaveCandidate, WebSearchResult
 
 
 class StoreLike(Protocol):
@@ -58,9 +58,32 @@ class AnswerOrchestrator:
             search_mode: 搜索模式 ("normal" 或 "deep")
         """
         # 动态创建带模式的 search_fn
-        def search_with_mode(query: str, max_results: int) -> List[Reference]:
-            from mcp_tools.search_core import search_web
-            return search_web(query, max_results, search_mode)
+        def search_with_mode(query: str, max_results: int) -> WebSearchResult:
+            # 直接调用搜索编排器，拿回完整的核验结果（已验证声明/冲突/缺失信息），
+            # 而不是走会丢弃这些信息的 search_web 薄包装。
+            from search_orchestrator import get_search_orchestrator
+            from qa.answer_generator import VerifiedClaim as GenVerifiedClaim
+
+            response = get_search_orchestrator().search(
+                query, max_results=max_results, mode=search_mode
+            )
+            return WebSearchResult(
+                references=response.references,
+                verified_claims=[
+                    GenVerifiedClaim(
+                        claim=vc.claim,
+                        evidence_ids=vc.evidence_ids,
+                        verification_status=vc.verification_status,
+                        confidence=vc.confidence,
+                        conflict_description=vc.conflict_description,
+                        is_inference=vc.is_inference,
+                    )
+                    for vc in response.verified_claims
+                ],
+                conflicts=response.conflicts,
+                missing_info=response.missing_information,
+                fallback_used=response.fallback_used,
+            )
 
         # 更新 graph 的 search_fn
         self.rag_graph.search_fn = search_with_mode
@@ -74,10 +97,11 @@ class AnswerOrchestrator:
 
         return ChromaKnowledgeStore(settings=self.settings)
 
-    def _default_search(self, query: str, max_results: int) -> List[Reference]:
+    def _default_search(self, query: str, max_results: int) -> WebSearchResult:
         from mcp_tools.search_core import search_web
 
-        return search_web(query, max_results=max_results)
+        refs = search_web(query, max_results=max_results)
+        return WebSearchResult(references=refs)
 
     def _default_llm(self) -> LlmLike:
         from langchain.chat_models import init_chat_model

@@ -1,30 +1,38 @@
-import { ChatMessage } from '@/types/api'
-import { Button } from '@/components/ui/Button'
-import { Save, BookOpen, Globe } from 'lucide-react'
+import { ChatMessage } from '@/types/api';
+import { Button } from '@/components/ui/Button';
+import { Save, BookOpen, Globe } from 'lucide-react';
+import { MarkdownRenderer } from './MarkdownRenderer';
 
 interface MessageBubbleProps {
-  message: ChatMessage
-  onSaveCandidate?: (candidate: NonNullable<ChatMessage['answerResult']>['save_candidate']) => void
+  message: ChatMessage;
+  onSaveCandidate?: (candidate: NonNullable<ChatMessage['answerResult']>['save_candidate']) => void;
 }
 
 export function MessageBubble({ message, onSaveCandidate }: MessageBubbleProps) {
-  const isUser = message.type === 'user'
-  const result = message.answerResult
+  const isUser = message.type === 'user';
+  const result = message.answerResult;
 
   const getSourceIcon = () => {
-    if (!result) return null
-    if (result.answer_source === 'web_search') return <Globe className="w-4 h-4" />
-    if (result.answer_source === 'knowledge_base') return <BookOpen className="w-4 h-4" />
-    return null
-  }
+    if (!result) return null;
+    if (result.answer_source === 'web_search') return <Globe className="w-4 h-4" />;
+    if (result.answer_source === 'knowledge_base') return <BookOpen className="w-4 h-4" />;
+    return null;
+  };
 
   const getSourceLabel = () => {
-    if (!result) return ''
-    if (result.answer_source === 'web_search') return '联网搜索'
-    if (result.answer_source === 'knowledge_base') return '知识库'
-    if (result.answer_source === 'direct_reply') return '直接回复'
-    return result.answer_source
-  }
+    if (!result) return '';
+    if (result.answer_source === 'web_search') return '联网搜索';
+    if (result.answer_source === 'knowledge_base') return '知识库';
+    if (result.answer_source === 'direct_reply') return '直接回复';
+    if (result.answer_source === 'hybrid') return '混合搜索';
+    return result.answer_source;
+  };
+
+  const isMarkdownContent = () => {
+    if (!result) return false;
+    const content = message.content;
+    return /^##\s|^###\s|`{3}|\[.+\]\(.+\)|\*\*[^*]+\*\*/m.test(content);
+  };
 
   return (
     <div className={`flex ${isUser ? 'justify-end' : 'justify-start'}`}>
@@ -49,10 +57,16 @@ export function MessageBubble({ message, onSaveCandidate }: MessageBubbleProps) 
                   <span>{getSourceLabel()}</span>
                 </div>
               )}
-              <p className="whitespace-pre-wrap">{message.content}</p>
+              {isUser ? (
+                <p className="whitespace-pre-wrap">{message.content}</p>
+              ) : isMarkdownContent() ? (
+                <MarkdownRenderer content={message.content} />
+              ) : (
+                <p className="whitespace-pre-wrap">{message.content}</p>
+              )}
             </div>
 
-            {!isUser && result && result.references.length > 0 && (
+            {!isUser && result && result.references.length > 0 && !/##\s*参考来源/.test(message.content) && (
               <div className="mt-3 pl-11">
                 <div className="bg-slate-100 rounded-lg p-3">
                   <p className="text-xs font-semibold text-slate-700 mb-2">参考来源：</p>
@@ -103,5 +117,5 @@ export function MessageBubble({ message, onSaveCandidate }: MessageBubbleProps) 
         </div>
       </div>
     </div>
-  )
+  );
 }
