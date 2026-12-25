@@ -49,7 +49,7 @@ embeddings = HuggingFaceEmbeddings(
 
 # embeddings = OpenAIEmbeddings(
 #     model="doubao-embedding-vision",  # 文本 embedding 模型
-#     api_key="ark-ff2574f7-212f-4b07-9563-e1dc0cf208da-7f4e2",
+#     api_key="<YOUR_ARK_API_KEY>",  # 从环境变量读取，勿把真实密钥写进代码
 #     base_url="https://ark.cn-beijing.volces.com/api/coding/v3"
 # )
 

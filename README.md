@@ -350,8 +350,16 @@ Evidence Checker包含两个阶段。
 * React Web前端；
 * Markdown渲染。
 
+---
 
+# 五、安全与使用说明
 
+* 所有 API Key 只通过 `zhiyuan/.env` 或系统环境变量注入，仓库只保留空的 `.env.example` 模板；请勿把真实 Key 写入代码、笔记或提交历史。
+* 如果某个 Key 曾经出现在代码、日志或 Git 历史中，请立即到对应平台吊销并重新生成。
+* `zhiyuan` Web 后端仅监听本机 `127.0.0.1:8001`，CORS 默认只允许 `http://localhost:5173` 与 `http://127.0.0.1:5173`（可通过环境变量 `ZHIYUAN_CORS_ORIGINS` 覆盖，多个来源用逗号分隔）；不要把开发服务直接暴露到公网。
+* 本项目仅供本地学习与研究使用，尚未声明开源许可证；对外复用前请先补充许可证或联系作者。
 
+## 目录说明
 
-否则项目公开后存在API密钥泄露和额度被盗用的风险。
+* `zhiyuan/`：当前主项目（Agentic RAG + Web 前端/后端），启动方式见 `zhiyuan/README.md` 与 `zhiyuan/web/README.md`。
+* `resume_project/`、`20250702`–`20260708` 等目录：学习过程与早期练习存档，按日期保留，不属于主项目运行链路。

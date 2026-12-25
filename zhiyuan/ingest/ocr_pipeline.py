@@ -3,11 +3,11 @@
 移植自 resume_project 的 QA_helper.py，并适配本项目结构：
 1. pypdf 抽文字 -> 不可用（乱码/水印/过短）则 pypdfium2 渲染页图 + RapidOCR；
 2. 页图同时落盘（assets/pages/），供图像向量化入库（TODO，见 kb.embeddings）；
-3. 水印过滤 + 乱码检测 + pickle 缓存，避免重复 OCR；
+3. 水印过滤 + 乱码检测 + JSON 缓存，避免重复 OCR；
 4. 每页 Document 带 page/source/modality 元数据，便于溯源。
 """
 import gc
-import pickle
+import json
 from pathlib import Path
 from typing import Any, List
 
@@ -147,17 +147,25 @@ def load_pdf_with_text_or_ocr(pdf_path: Path, min_text_chars: int = 30) -> List[
 
 # ── 缓存 ────────────────────────────────────────────────────────────
 def load_documents_with_cache(pdf_path: Path) -> List[Document]:
-    """OCR 结果用 pickle 缓存，避免重复处理。"""
-    cache_path = OCR_CACHE_DIR / (Path(pdf_path).stem + "_ocr_cache.pkl")
+    """OCR 结果用 JSON 缓存（不使用 pickle，避免反序列化执行任意代码）。"""
+    cache_path = OCR_CACHE_DIR / (Path(pdf_path).stem + "_ocr_cache.json")
     if cache_path.exists():
         print(f"发现 OCR 缓存，加载：{cache_path}")
-        with open(cache_path, "rb") as f:
-            docs = pickle.load(f)
+        with open(cache_path, "r", encoding="utf-8") as f:
+            raw = json.load(f)
+        docs = [
+            Document(page_content=str(item.get("page_content", "")), metadata=dict(item.get("metadata", {})))
+            for item in raw
+        ]
         print(f"缓存加载完成，共 {len(docs)} 页")
         return docs
 
     docs = load_pdf_with_text_or_ocr(pdf_path)
     print(f"保存 OCR 缓存：{cache_path}")
-    with open(cache_path, "wb") as f:
-        pickle.dump(docs, f)
+    with open(cache_path, "w", encoding="utf-8") as f:
+        json.dump(
+            [{"page_content": d.page_content, "metadata": d.metadata} for d in docs],
+            f,
+            ensure_ascii=False,
+        )
     return docs

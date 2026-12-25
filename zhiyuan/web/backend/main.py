@@ -1,4 +1,5 @@
 """ZhiYuan Web Backend - FastAPI entry point."""
+import os
 import sys
 from pathlib import Path
 
@@ -19,10 +20,16 @@ app = FastAPI(
     version="1.0.0",
 )
 
-# Add CORS middleware
+# Add CORS middleware: 默认只允许本地前端来源，可用环境变量覆盖（逗号分隔）
+_origins = os.getenv(
+    "ZHIYUAN_CORS_ORIGINS",
+    "http://localhost:5173,http://127.0.0.1:5173",
+)
+ALLOWED_ORIGINS = [o.strip() for o in _origins.split(",") if o.strip()]
+
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],  # Allow all origins for development
+    allow_origins=ALLOWED_ORIGINS,
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
@@ -47,7 +54,7 @@ if __name__ == "__main__":
     print("启动知源 Web 后端服务...")
     uvicorn.run(
         f"{__name__}:app",
-        host="0.0.0.0",
+        host="127.0.0.1",
         port=8001,
         reload=True,
     )

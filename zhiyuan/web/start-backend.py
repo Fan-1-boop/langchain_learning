@@ -19,7 +19,7 @@ if __name__ == "__main__":
 
     uvicorn.run(
         "web.backend.main:app",
-        host="0.0.0.0",
+        host="127.0.0.1",  # 仅本机可访问，避免局域网/公网暴露无鉴权接口
         port=8001,
         reload=True,
     )
